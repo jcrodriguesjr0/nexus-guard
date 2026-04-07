@@ -1,26 +1,26 @@
 import re
 
-# Banco de dados simulado (Baseado no OWASP Top 10 LLM Supply Chain risks)
-# Na vida real, a ferramenta faria calls na base oficial de CVEs (NVD).
+# Simulated vulnerability database (Based on OWASP Top 10 LLM Supply Chain risks)
+# In production, this would make calls to official CVE databases (like NVD).
 KNOWN_VULNERABLE_VERSIONS = {
     "langchain": {
         "operator": "<",
         "version": "0.0.267",
         "cve": "CVE-2023-XXXX",
-        "description": "Versão desatualizada do Langchain permite RCE remoto."
+        "description": "Outdated version of Langchain allows remote RCE execution."
     },
     "openai": {
         "operator": "==",
         "version": "0.27.0",
         "cve": "Vulnerable Lib",
-        "description": "Uso de library legada v0 com métodos inseguros de SSL."
+        "description": "Usage of legacy v0 library with insecure SSL methods."
     }
 }
 
 def scan_dependencies(filepath):
     """
-    Rastreia arquivos de depedência em busca de bibliotecas core de IA
-    que estão marcadas com vulnerabilidades conhecidas.
+    Crawls dependency files tracking core AI libraries that match
+    known vulnerable versions or CVEs.
     """
     findings = []
     if not filepath.endswith(('requirements.txt', 'pyproject.toml')):
@@ -32,15 +32,15 @@ def scan_dependencies(filepath):
                 line = line.strip().lower()
                 
                 for pkg, rules in KNOWN_VULNERABLE_VERSIONS.items():
-                    # Check requirements.txt pattern ex: "langchain==0.0.120"
+                    # Check requirements.txt pattern e.g.: "langchain==0.0.120"
                     if line.startswith(pkg):
                         findings.append({
                             "type": "VULNERABLE_DEPENDENCY",
                             "severity": "HIGH",
                             "file": filepath,
                             "line": line_num,
-                            "description": f"Encontrado pacote de IA '{pkg}' (Verifique: {rules['description']})",
-                            "suggestion": f"Atualize '{pkg}' para versão segura ou remova do projeto."
+                            "description": f"Audited AI Package '{pkg}' (Warning: {rules['description']})",
+                            "suggestion": f"Upgrade '{pkg}' to a secure version or remove it from the dependency graph."
                         })
     except Exception as e:
         pass

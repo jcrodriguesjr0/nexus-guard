@@ -1,7 +1,7 @@
 import re
 import os
 
-# Padrões comuns de chaves de API relacionadas a ferramentas de IA
+# Common patterns for AI-related API Keys
 SECRET_PATTERNS = {
     "OpenAI API Key": r"sk-[a-zA-Z0-9]{48}",
     "Anthropic API Key": r"sk-ant-api03-[a-zA-Z0-9\-_]{93}",
@@ -28,7 +28,7 @@ def scan_file_for_secrets(filepath):
                             "severity": "CRITICAL",
                             "file": filepath,
                             "line": line_num,
-                            "description": f"Encontrada possível chave: {key_type}",
+                            "description": f"Found potential key match: {key_type}",
                             "content_snippet": masked_line
                         })
     except UnicodeDecodeError:
