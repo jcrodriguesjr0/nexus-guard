@@ -13,7 +13,7 @@ GREEN = '\033[92m'
 BLUE = '\033[94m'
 RESET = '\033[0m'
 
-def generate_markdown_report(findings, output_path="nexus-report.md"):
+def generate_markdown_report(findings, target_dir, output_path="nexus-report.md"):
     with open(output_path, "w", encoding="utf-8") as f:
         f.write("# 🛡️ Nexus-Guard: Multi-Agent Security Auditor Report\n\n")
         f.write("This report was automatically generated highlighting vulnerabilities mapped directly to the **OWASP Top 10 for LLM Applications 2025**.\n\n")
@@ -23,27 +23,35 @@ def generate_markdown_report(findings, output_path="nexus-report.md"):
             return
             
         f.write("## ⚠️ Vulnerabilities Detected\n\n")
-        f.write("| Severity | Alert Type | Affected File | Description & Action |\n")
+        f.write("| Severity | Alert Type | Location (File:Line) | Description & Action |\n")
         f.write("|---|---|---|---|\n")
         
         for fdn in findings:
             sev_icon = "🔴" if fdn['severity'] == "CRITICAL" else "🟠" if fdn['severity'] == "HIGH" else "🟡"
-            file = os.path.basename(fdn['file'])
+            
+            # Use relative path for cleaner report
+            rel_path = os.path.relpath(fdn['file'], target_dir)
+            line_info = f":{fdn['line']}" if 'line' in fdn else ""
+            location = f"`{rel_path}{line_info}`"
+            
             desc = fdn['description']
             if 'suggestion' in fdn:
                  desc += f"<br>**Defense Suggestion:** {fdn['suggestion']}"
                  
-            f.write(f"| {sev_icon} {fdn['severity']} | {fdn['type']} | `{file}` | {desc} |\n")
+            f.write(f"| {sev_icon} {fdn['severity']} | {fdn['type']} | {location} | {desc} |\n")
 
 def run_auditor(target_dir):
+    # Resolve absolute path for the target
+    abs_target = os.path.abspath(target_dir)
+    
     print(f"\n{BLUE}[*] Booting Nexus-Guard AI Security Auditor{RESET}")
-    print(f"[*] Target Scope: {target_dir}")
+    print(f"[*] Target Scope: {abs_target}")
     
     all_findings = []
     scanned_files = 0
     start_time = time.time()
     
-    for root, dirs, files in os.walk(target_dir):
+    for root, dirs, files in os.walk(abs_target):
         # Ignore git, cache and self generated dirs
         if '.git' in root or '__pycache__' in root:
             continue
@@ -70,13 +78,16 @@ def run_auditor(target_dir):
         print(f"\n{YELLOW}[!] Detected {len(all_findings)} unpatched vulnerabilities:{RESET}")
         for i, fdn in enumerate(all_findings, 1):
             color = RED if fdn['severity'] in ["CRITICAL", "HIGH"] else YELLOW
-            print(f"  {color}{i}. [{fdn['severity']}] {fdn['type']} -> {os.path.basename(fdn['file'])}{RESET}")
+            rel_path = os.path.relpath(fdn['file'], abs_target)
+            line_info = f":{fdn['line']}" if 'line' in fdn else ""
+            
+            print(f"  {color}{i}. [{fdn['severity']}] {fdn['type']} -> {rel_path}{line_info}{RESET}")
             print(f"     Reason: {fdn['description']}")
             if 'suggestion' in fdn:
                 print(f"     Defensive Tactic: {GREEN}{fdn['suggestion']}{RESET}")
         
         # Save output
-        generate_markdown_report(all_findings)
+        generate_markdown_report(all_findings, abs_target)
         print(f"\n{BLUE}[*] Compiled technical report dumped to: nexus-report.md{RESET}")
         
 if __name__ == "__main__":

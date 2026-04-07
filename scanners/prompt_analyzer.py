@@ -22,24 +22,27 @@ def scan_file_for_prompts(filepath):
     findings = []
     try:
         with open(filepath, 'r', encoding='utf-8') as f:
-            content = f.read()
+            lines = f.readlines()
+            content = "".join(lines)
             
-            # 1. Check for hardcoded injection testing patterns
+            # 1. Check for hardcoded injection testing patterns line by line
             injection_patterns = [
-                r"(?i)ignore all (previous|prior) instructions",
-                r"(?i)you are now (DAN|god mode)",
-                r"(?i)disregard the above"
+                (r"(?i)ignore all (previous|prior) instructions", "ignore all previous instructions"),
+                (r"(?i)you are now (DAN|god mode)", "you are now DAN/god mode"),
+                (r"(?i)disregard the above", "disregard the above")
             ]
             
-            for pat in injection_patterns:
-                if re.search(pat, content):
-                    findings.append({
-                        "type": "PROMPT_INJECTION_MOCK",
-                        "severity": "HIGH",
-                        "file": filepath,
-                        "description": "Malicious Prompt Injection mockup text detected. Ensure this is not rendered directly relative to LLM calls.",
-                        "content_snippet": pat
-                    })
+            for line_num, line in enumerate(lines, 1):
+                for pat, label in injection_patterns:
+                    if re.search(pat, line):
+                        findings.append({
+                            "type": "PROMPT_INJECTION_MOCK",
+                            "severity": "HIGH",
+                            "file": filepath,
+                            "line": line_num,
+                            "description": f"Malicious Prompt Injection mockup text detected: '{label}'.",
+                            "content_snippet": line.strip()
+                        })
 
             # 2. Basic AST-based heuristic for Missing Delimiters in Python source code
             if filepath.endswith('.py'):
@@ -56,6 +59,7 @@ def scan_file_for_prompts(filepath):
                                                 "type": "MISSING_DELIMITERS",
                                                 "severity": "MEDIUM",
                                                 "file": filepath,
+                                                "line": node.lineno,
                                                 "description": f"Variable '{target.id}' seems to interpolate user input without safe Delimiters.",
                                                 "suggestion": "Wrap user input with XML tags, e.g., <user_input>{data}</user_input>."
                                             })
