@@ -1,0 +1,4 @@
+# Vulnerable versions for dependency linter testing
+langchain==0.0.120
+openai==0.27.0
+requests==2.31.0
